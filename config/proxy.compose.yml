@@ -1,0 +1,21 @@
+name: pfg-proxy
+services:
+  traefik:
+    image: traefik:v3.6
+    container_name: pfg-traefik
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.constraints=Label(`pfg.managed`,`true`)
+      - --providers.docker.network=pfg-proxy-net
+      - --entrypoints.web.address=:80
+      - "--providers.docker.defaultRule=Host(`{{ index .Labels \"pfg.host\" }}`)"
+    ports:
+      - "22000:80"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [proxy]
+networks:
+  proxy:
+    name: pfg-proxy-net
+    external: true
