@@ -197,5 +197,11 @@ def verify():
     return 1 if bad else 0
 
 
+def replay():
+    report(json.loads(OUT.read_text()))
+    print("report regenerated from recorded drills")
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit({"run": run, "verify": verify}[sys.argv[1]]())
+    sys.exit({"run": run, "verify": verify, "replay": replay}[sys.argv[1]]())

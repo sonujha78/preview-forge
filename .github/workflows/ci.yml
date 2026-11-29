@@ -1,0 +1,38 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: pfg
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: pfg
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pfg"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r app/requirements.txt -r requirements-dev.txt
+      - name: Unit and integration tests (real Postgres)
+        env:
+          DATABASE_URL: postgresql://pfg:ci-only-password@localhost:5432/pfg
+          PFG_INTEGRATION: "1"
+        run: python -m pytest -q
+      - name: Replay recorded drills into the report
+        run: python scripts/drills.py replay
+      - name: Report must match the committed one (replay is deterministic)
+        run: git diff --exit-code reports/
+      - name: Verify recorded drills against ground truth
+        run: python scripts/drills.py verify
