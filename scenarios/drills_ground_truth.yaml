@@ -1,0 +1,16 @@
+# Expectations written before the drills ran (agreed in the work order, see README).
+drills:
+  migration_fails:
+    expect: [update_exit_nonzero, status_failed, old_version_still_served, recovers_after_fix]
+  app_crash:
+    expect: [restart_count_increased, healthy_again]
+  parallel_up:
+    expect: [both_exit_zero, both_healthy, both_listed, separate_data]
+  down_twice:
+    expect: [second_exit_zero, all_resources_gone]
+  ttl_gc:
+    expect: [expired_removed, fresh_kept]
+  foreign_name_refused:
+    expect: [destroy_refused, decoy_untouched_by_gc]
+  quota_refused:
+    expect: [sixth_refused, no_container_created]
