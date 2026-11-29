@@ -180,7 +180,7 @@ def run():
 def report(res):
     lines = ["# Failure drills", "", "| Drill | Check | Result |", "|---|---|---|"]
     for name in DRILLS:
-        for chk, ok in res[name].items():
+        for chk, ok in sorted(res[name].items()):
             lines.append(f"| {name} | {chk} | {'pass' if ok else 'FAIL'} |")
     REPORT.write_text("\n".join(lines) + "\n")
 
