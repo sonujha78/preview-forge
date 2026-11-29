@@ -13,4 +13,4 @@ drills:
   foreign_name_refused:
     expect: [destroy_refused, decoy_untouched_by_gc]
   quota_refused:
-    expect: [sixth_refused, no_container_created, sixth_was_created]
+    expect: [sixth_refused, no_container_created]
