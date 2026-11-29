@@ -1,4 +1,4 @@
-import argparse, os, json, secrets, subprocess, sys, time, urllib.request
+import argparse, contextlib, fcntl, os, json, secrets, subprocess, sys, time, urllib.request
 from datetime import datetime
 from pathlib import Path
 from forge import core
@@ -28,6 +28,28 @@ def load():
 def save(state):
     STATE.parent.mkdir(parents=True, exist_ok=True)
     STATE.write_text(json.dumps(state, indent=2))
+
+
+@contextlib.contextmanager
+def locked():
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    with open(STATE.parent / "lock", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
+def set_entry(name, entry):
+    with locked():
+        state = load()
+        state[name] = entry
+        save(state)
+
+
+def remove_entry(name):
+    with locked():
+        state = load()
+        state.pop(name, None)
+        save(state)
 
 
 def ensure_proxy():
@@ -77,18 +99,25 @@ def up(pr, branch, sha):
         print(f"{name}: image build failed")
         return 1
     pw = existing_password(name) or secrets.token_hex(8)
+    if name in state:
+        # existing env: run migrations first, so a bad migration never touches the running app
+        m = compose(name, pr, ["run", "--rm", "--no-deps", "init"], pw, sha, image)
+        if m.returncode != 0:
+            failed = dict(state[name])
+            failed["status"] = "failed"
+            set_entry(name, failed)
+            print(f"{name}: migration failed, old version keeps running (run: python -m forge logs {pr})")
+            return 1
     r = compose(name, pr, ["up", "-d"], pw, sha, image)
     entry = state.get(name, {"pr": pr, "created": now()})
     entry.update(branch=branch, sha=sha, last_activity=now())
     if r.returncode != 0 or not wait_healthy(pr):
         entry["status"] = "failed"
-        state[name] = entry
-        save(state)
+        set_entry(name, entry)
         print(f"{name}: FAILED (run: python -m forge logs {pr})")
         return 1
     entry["status"] = "running"
-    state[name] = entry
-    save(state)
+    set_entry(name, entry)
     print(f"{name}: running -> http://pr-{pr}.localhost:22000/")
     return 0
 
@@ -105,9 +134,7 @@ def destroy(name):
     pr = int(name.rsplit("-", 1)[1])
     compose(name, pr, ["down", "-v", "--remove-orphans"])
     sh(["docker", "rmi", f"pfg-app:{name}"], check=False)
-    state = load()
-    state.pop(name, None)
-    save(state)
+    remove_entry(name)
 
 
 def health(name):

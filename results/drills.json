@@ -1,0 +1,34 @@
+{
+  "app_crash": {
+    "healthy_again": true,
+    "restart_count_increased": true
+  },
+  "down_twice": {
+    "all_resources_gone": true,
+    "second_exit_zero": true
+  },
+  "foreign_name_refused": {
+    "decoy_untouched_by_gc": true,
+    "destroy_refused": true
+  },
+  "migration_fails": {
+    "old_version_still_served": true,
+    "recovers_after_fix": true,
+    "status_failed": true,
+    "update_exit_nonzero": true
+  },
+  "parallel_up": {
+    "both_exit_zero": true,
+    "both_healthy": true,
+    "both_listed": true,
+    "separate_data": true
+  },
+  "quota_refused": {
+    "no_container_created": true,
+    "sixth_refused": true
+  },
+  "ttl_gc": {
+    "expired_removed": true,
+    "fresh_kept": true
+  }
+}

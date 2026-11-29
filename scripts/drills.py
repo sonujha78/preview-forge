@@ -83,7 +83,7 @@ def d_migration_fails():
 def d_app_crash():
     forge("up", 202, "main", "--sha", "v1")
     before = restarts("pfg-pr-202-app")
-    docker("kill", "pfg-pr-202-app")
+    docker("exec", "pfg-pr-202-app", "python", "-c", "import os, signal; os.kill(1, signal.SIGTERM)")
     wait_for(lambda: restarts("pfg-pr-202-app") > before and http(202, "/healthz")[0] == 200, 90)
     c = {"restart_count_increased": restarts("pfg-pr-202-app") > before,
          "healthy_again": http(202, "/healthz")[0] == 200}
